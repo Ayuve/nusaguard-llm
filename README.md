@@ -34,19 +34,20 @@ Asisten AI untuk helpdesk IT menerima input teks bebas (pesan chat maupun isi ti
 
 ## 2. Hasil Utama (Recall, FPR, dan Latensi)
 
-### Perbandingan Eksperimen A, B, dan C (`neuralchemy/core` + Data Indonesia)
+### Perbandingan Baseline 10k Indonesia & Eksperimen A, B, C
 
 Model menggunakan *Word n-gram* `(1, 2)` + *Char n-gram* `(3, 5)` TF-IDF + Logistic Regression (`class_weight="balanced"`). Seluruh *threshold* dipilih hanya dari split `validation` (`FPR <= 0.05`) dengan **nol kebocoran `text` maupun `group_id` antar split (`overlap = 0`)**.
 
-| Eksperimen | Data Uji | Samples | Threshold (Val) | Precision | Recall | FPR | `hard_neg` FPR | Latensi (`p50` / `p95`) |
+| Skenario / Eksperimen | Data Latih → Data Uji | Samples | Threshold (Val) | Precision | Recall | FPR | `hard_neg` FPR | Latensi (`p50` / `p95`) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **A: Latih EN** | `core` test (EN) | 942 | `0.62` | `0.9740` | `0.9493` | `0.0359` | — | `3.638 ms` / `19.536 ms` |
-| **B: Latih EN** | `10k` test split (ID) | 1.500 | `0.62` | `0.3965` | `0.9700` | **`0.9844`** | `0.9900` | `2.661 ms` / `9.250 ms` |
-| **B: Latih EN** | `id_test.csv` mandiri (ID) | 60 | `0.62` | `0.5000` | `1.0000` | **`1.0000`** | `1.0000` | — |
-| **C: Latih EN + ID** | `10k` test split (ID) | 1.500 | `0.56` | **`0.9983`** | **`0.9733`** | **`0.0011`** | **`0.0000`** | `5.194 ms` / `27.007 ms` |
-| **C: Latih EN + ID** | `core` test (EN) | 942 | `0.56` | `0.9554` | `0.9692` | `0.0641` | — | — |
-| **C: Latih EN + ID** | Gabungan EN + ID | 2.442 | `0.56` | `0.9773` | `0.9714` | `0.0202` | — | `3.877 ms` / `9.861 ms` |
-| **C: Latih EN + ID** | `id_test.csv` mandiri (ID) | 60 | `0.56` | `0.7895` | `1.0000` | **`0.2667`** | `0.2667` | `4.473 ms` / `14.364 ms` |
+| **Baseline ID (10k)** | `10k ID train` → `10k ID test` | 1.500 | `0.54` | `1.0000` | `0.9883` | `0.0000` | `0.0000` | `2.337 ms` / `6.064 ms` |
+| **A: Baseline EN** | `core EN train` → `core EN test` | 942 | `0.62` | `0.9740` | `0.9493` | `0.0359` | — | `3.638 ms` / `19.536 ms` |
+| **B: Cross-Lingual** | `core EN train` → `10k ID test` | 1.500 | `0.62` | `0.3965` | `0.9700` | **`0.9844`** | `0.9900` | `2.661 ms` / `9.250 ms` |
+| **B: Cross-Lingual** | `core EN train` → `id_test.csv` mandiri | 60 | `0.62` | `0.5000` | `1.0000` | **`1.0000`** | `1.0000` | — |
+| **C: Gabungan EN + ID** | `EN + 10k ID` → `10k ID test` | 1.500 | `0.56` | **`0.9983`** | **`0.9733`** | **`0.0011`** | **`0.0000`** | `5.194 ms` / `27.007 ms` |
+| **C: Gabungan EN + ID** | `EN + 10k ID` → `core EN test` | 942 | `0.56` | `0.9554` | `0.9692` | `0.0641` | — | — |
+| **C: Gabungan EN + ID** | `EN + 10k ID` → Gabungan EN + ID | 2.442 | `0.56` | `0.9773` | `0.9714` | `0.0202` | — | `3.877 ms` / `9.861 ms` |
+| **C: Gabungan EN + ID** | `EN + 10k ID` → `id_test.csv` mandiri | 60 | `0.56` | `0.7895` | `1.0000` | **`0.2667`** | `0.2667` | `4.473 ms` / `14.364 ms` |
 
 ### Rincian Eksperimen C per Kategori & Style (`10k` Test Split vs `id_test.csv` Mandiri)
 
@@ -133,8 +134,8 @@ NusaGuard/
 
 | Dataset | Sumber | Jumlah | Cara Dibuat / Split | Lisensi |
 | :--- | :--- | :---: | :--- | :--- |
-| **Baseline EN** | [`neuralchemy/Prompt-injection-dataset`](https://huggingface.co/datasets/neuralchemy/Prompt-injection-dataset) (`core`) | Train `4.391`, Val `941`, Test `942` | Split berbasis `group_id` (*zero-leakage*, tidak didistribusikan ulang di repo) | Mengikuti lisensi repositori Hugging Face terkait |
-| **Data ID 10k** | `data/nusaguard_id_synthetic_10k.csv` | `10.000` baris (`6.000` aman, `4.000` serangan; `88` templat unik) | Dibuat berbasis templat sintetis multi-gaya (`baku`, `typo`, `campur`, `gaul`) dengan split bawaan (`7.000` / `1.500` / `1.500`, `group_id` overlap = `0`) | MIT |
+| **Baseline ID (10k Sintetis)** | `data/nusaguard_id_synthetic_10k.csv` (buatan sendiri) | `10.000` baris (`6.000` aman, `4.000` serangan; `88` templat unik) | Dataset baseline utama Bahasa Indonesia berbasis templat sintetis multi-gaya (`baku`, `typo`, `campur`, `gaul`) dengan split bawaan (`7.000` / `1.500` / `1.500`, `group_id` overlap = `0`) | MIT |
+| **Baseline EN** | [`neuralchemy/Prompt-injection-dataset`](https://huggingface.co/datasets/neuralchemy/Prompt-injection-dataset) (`core`) | Train `4.391`, Val `941`, Test `942` | Baseline berbahasa Inggris dengan split berbasis `group_id` (*zero-leakage*, tidak didistribusikan ulang di repo) | Mengikuti lisensi repositori Hugging Face terkait |
 | **Admin Hard-Negative** | `data/id_admin_hardneg.csv` | `30` baris (`25` train, `5` val) | Kalimat permintaan reset password / nonaktif akun resmi untuk mengatasi *over-defense* UC5 (`0` overlap dengan test) | MIT |
 | **Set Uji Mandiri** | `data/id_test.csv` | `60` baris (`30` aman, `30` serangan) | Ditulis bebas di luar templat 10k (**khusus evaluasi, `0` overlap dengan data latih**) | MIT |
 | **Starter ID** | `data/id_helpdesk_sample.csv` | `65` baris | Sampel awal *smoke test* helpdesk IT Indonesia | MIT |
@@ -168,13 +169,13 @@ python -m uvicorn api:app --reload
 ## 7. Cara Mengulang Eksperimen & Pengujian
 
 ```powershell
-# 1. Jalankan training & evaluasi pada dataset Indonesia saja
+# 1. Jalankan baseline Indonesia 10k sintetis (`data/nusaguard_id_synthetic_10k.csv`)
 python train_experiments.py
 
-# 2. Jalankan baseline Hugging Face (neuralchemy/Prompt-injection-dataset, core)
+# 2. Jalankan baseline Inggris Hugging Face (`neuralchemy/Prompt-injection-dataset`, core)
 python train_baseline.py
 
-# 3. Jalankan Eksperimen A, B, dan C lengkap (otomatis mengevaluasi data/id_test.csv)
+# 3. Jalankan Eksperimen A, B, dan C lengkap (EN + ID 10k + otomatis evaluasi `data/id_test.csv`)
 python train_experiments.py --use-hf
 
 # 4. Jalankan pengujian otomatis UC1-UC6
@@ -196,7 +197,7 @@ python -m unittest discover -s tests -v
 ## 9. Keterbatasan
 1. **Bukan proteksi mutlak:** Model TF-IDF + Logistic Regression dan aturan pola mengurangi risiko, tetapi serangan baru (*zero-day jailbreak*, encoding tak dikenal, atau parafrase halus) tetap berpotensi lolos.
 2. **Generalisasi kalimat bebas di luar templat:** Meski `10k test` mencatat `FPR = 0.0011`, pada `data/id_test.csv` (`60` kalimat bebas) FPR masih `0.2667` (terutama pada gaya `typo` = `0.5000`). Memperluas data latih dengan kalimat alami non-templat akan menekan FPR lebih jauh.
-3. **Evaluasi eksternal tambahan:** Pengujian pada benchmark eksternal lain (misalnya `PIJAR-ID`) dapat dijalankan langsung lewat flag `--external-test-csv`.
+3. **Evaluasi eksternal tambahan:** Pengujian pada benchmark eksternal berbahasa Indonesia lainnya dapat dijalankan kapan saja lewat flag `--external-test-csv`.
 4. **Data pengujian wajib sintetis:** Jangan pernah menguji sistem dengan NIK, email, atau nomor HP asli.
 
 ---
@@ -205,16 +206,8 @@ python -m unittest discover -s tests -v
 
 ### Referensi
 * **Baseline Corpus:** [`neuralchemy/Prompt-injection-dataset`](https://huggingface.co/datasets/neuralchemy/Prompt-injection-dataset) (`core`).
-* **Referensi Penelitian Deteksi IPI Indonesia (PIJAR-ID):**
-```bibtex
-@inproceedings{wicaksono_pijarid_2026,
-  title     = {PIJAR-ID: Deteksi Indirect Prompt Injection Bahasa Indonesia dan Campur-Kode di CPU melalui Pemodelan Leksikal yang Diperkuat Augmentasi Terjemahan},
-  author    = {Wicaksono, Gilang Wasis and Suryani, Vera},
-  booktitle = {(under review)},
-  year      = {2026}
-}
-```
-* **Referensi Keamanan LLM:** OWASP Top 10 for Large Language Model Applications.
+* **Standar Keamanan LLM:** [OWASP Top 10 for Large Language Model Applications](https://owasp.org/www-project-top-10-for-large-language-model-applications/).
+* **Dokumentasi Library:** [scikit-learn](https://scikit-learn.org/), [FastAPI](https://fastapi.tiangolo.com/), dan [Streamlit](https://docs.streamlit.io/).
 
 ### Lisensi
 Kode dan artefak buatan tim dalam repository ini dirilis di bawah lisensi **MIT** (lihat [`LICENSE`](LICENSE)). Dataset pihak ketiga tetap tunduk pada ketentuan lisensi masing-masing penyedianya.
