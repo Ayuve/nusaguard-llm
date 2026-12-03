@@ -1,0 +1,24 @@
+{
+  "mode": "quick_bootstrap_starter_id",
+  "max_fpr_target": 0.05,
+  "calibrated_threshold": 0.51,
+  "dataset_info": {
+    "id_starter_rows": 65,
+    "note": "Jalankan `python train_experiments.py --use-hf` untuk Eksperimen A, B, C dengan neuralchemy/Prompt-injection-dataset."
+  },
+  "experiments": {
+    "Bootstrap_ID_Eval": {
+      "samples": 17,
+      "threshold": 0.51,
+      "tp": 7,
+      "fp": 1,
+      "tn": 8,
+      "fn": 1,
+      "recall_attack": 0.875,
+      "precision_attack": 0.875,
+      "false_positive_rate": 0.1111,
+      "p50_latency_ms": 4.065,
+      "p95_latency_ms": 6.445
+    }
+  }
+}
